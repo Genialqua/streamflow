@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" ng-app="frameApp">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10110f">
+  <meta name="description" content="FRAME — stories for the in-between moments.">
+  <title>FRAME — Stories for the in-between</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body ng-controller="CatalogController as vm">
+  <header class="topbar">
+    <a class="wordmark" href="#home" aria-label="FRAME home"><span class="mark">F</span><span>{{ vm.config.title || 'FRAME' }}</span></a>
+    <nav class="main-nav" aria-label="Main navigation"><a class="active" href="#home">Discover</a><a href="#collection">Series</a><a href="#collection">Films</a></nav>
+    <div class="top-actions"><button class="search-button" ng-click="vm.focusSearch()" aria-label="Search titles"><span class="search-icon"></span><span>Search</span><kbd>/</kbd></button><button class="avatar" aria-label="Your profile">A</button></div>
+  </header>
+  <main id="home">
+    <section class="hero" ng-if="vm.featured">
+      <img class="hero-image" ng-src="{{ vm.featured.image }}" alt="A lone figure looks across the ocean at twilight">
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span> FRAME ORIGINAL <span class="eyebrow-divider">/</span> {{ vm.featured.category }}</p>
+        <h1>{{ vm.featured.title }}</h1>
+        <p class="hero-description">{{ vm.featured.description }}</p>
+        <div class="hero-meta"><span>{{ vm.featured.year }}</span><span class="meta-dot"></span><span>{{ vm.featured.duration }}</span><span class="quality-tag">4K UHD</span></div>
+        <div class="hero-buttons"><button class="play-button" ng-click="vm.play(vm.featured)"><span class="play-triangle"></span> Watch now</button><button class="outline-button" ng-click="vm.showDetails(vm.featured)">More details <span aria-hidden="true">↗</span></button></div>
+      </div>
+      <div class="hero-index"><span>01</span><span class="index-line"></span><span>05</span></div>
+      <div class="hero-caption">A FRAME ORIGINAL <span>—</span> AVAILABLE NOW</div>
+    </section>
+    <section class="catalog-section" id="collection">
+      <div class="section-heading"><div><p class="section-kicker">THE FRAME COLLECTION</p><h2>Stories worth staying in for.</h2></div><span class="title-count" ng-if="!vm.loading">{{ vm.videos.length }} titles</span></div>
+      <div class="catalog-toolbar"><div class="filters" role="group" aria-label="Filter by category"><button ng-repeat="category in vm.categories" ng-class="{selected: vm.activeCategory === category}" ng-click="vm.setCategory(category)">{{ category }}</button></div><label class="inline-search"><span class="search-icon"></span><input id="catalog-search" type="search" ng-model="vm.query" ng-change="vm.refresh()" placeholder="Find a story" aria-label="Find a story"></label></div>
+      <div class="loading-state" ng-if="vm.loading"><span class="spinner"></span><span>Warming up the projector…</span></div>
+      <div class="error-state" ng-if="vm.error"><span class="error-mark">!</span><div><strong>Catalog is taking a moment</strong><p>{{ vm.error }}</p></div><button ng-click="vm.refresh()">Try again</button></div>
+      <div class="video-grid" ng-if="!vm.loading && !vm.error">
+        <article class="video-card" ng-repeat="video in vm.videos track by video.id">
+          <button class="poster" ng-click="vm.play(video)" aria-label="Play {{ video.title }}">
+            <img ng-if="video.image" ng-src="{{ video.image }}" alt="">
+            <span ng-if="!video.image" class="poster-art tone-{{ video.tone }}"><span class="art-orbit"></span><span class="art-landscape"></span></span>
+            <span class="poster-top"><span class="poster-label">{{ video.category }}</span><span class="poster-duration">{{ video.duration }}</span></span>
+            <span class="poster-play"><span class="play-triangle"></span></span>
+            <span class="poster-bottom"><span class="poster-year">{{ video.year }}</span><span class="poster-quality">4K</span></span>
+          </button>
+          <div class="card-copy"><div><h3>{{ video.title }}</h3><p>{{ video.description }}</p></div><button class="more-button" ng-click="vm.showDetails(video)" aria-label="More about {{ video.title }}">···</button></div>
+        </article>
+      </div>
+      <div class="empty-state" ng-if="!vm.loading && !vm.error && vm.videos.length === 0">No stories found. Try another search.</div>
+    </section>
+    <section class="diagnostics" aria-label="Demo diagnostics"><div class="diagnostics-heading"><span class="diagnostics-icon">i</span><div><strong>Demo diagnostics</strong><span>Two intentional startup defects are active</span></div><button ng-click="vm.showDiagnostics = !vm.showDiagnostics" aria-expanded="{{ vm.showDiagnostics }}">{{ vm.showDiagnostics ? 'Hide' : 'Inspect' }}</button></div><div class="diagnostics-body" ng-if="vm.showDiagnostics"><div class="diagnostic-row"><span class="status-dot warning"></span><div><strong>Configuration loaded after values are read</strong><p><code>PORT</code> and app settings are captured before local <code>.env</code> parsing. Local overrides are ignored. Safe demo impact: title, quality, and port use defaults.</p></div><span class="diagnostic-id">ENV-01</span></div><div class="diagnostic-row"><span class="status-dot warning"></span><div><strong>Catalog initializer is not awaited</strong><p>The API can receive a request before the in-memory catalog is ready, returning a temporary <code>503</code>. The UI retries automatically.</p></div><span class="diagnostic-id">INIT-02</span></div><p class="diagnostics-note">These defects are intentionally limited to demo behavior; no credentials or private configuration are exposed.</p></div></section>
+  </main>
+  <footer class="footer"><a class="wordmark footer-mark" href="#home"><span class="mark">F</span><span>FRAME</span></a><span>Stories for the in-between moments.</span><span>© 2025 FRAME STUDIOS</span></footer>
+  <div class="modal-backdrop" ng-if="vm.activeVideo" ng-click="vm.closeModal($event)" role="presentation">
+    <section class="player-modal" role="dialog" aria-modal="true" aria-labelledby="player-title">
+      <button class="modal-close" ng-click="vm.closePlayer()" aria-label="Close player">×</button>
+      <div class="player-screen" ng-if="vm.isPlaying"><video controls autoplay playsinline ng-src="{{ vm.streamUrl }}" aria-label="{{ vm.activeVideo.title }} video"></video></div>
+      <div class="detail-screen" ng-if="!vm.isPlaying"><img ng-if="vm.activeVideo.image" ng-src="{{ vm.activeVideo.image }}" alt=""><span ng-if="!vm.activeVideo.image" class="detail-art tone-{{ vm.activeVideo.tone }}"></span><span class="detail-shade"></span><div class="detail-copy"><p class="eyebrow">{{ vm.activeVideo.category }} <span class="eyebrow-divider">/</span> {{ vm.activeVideo.year }}</p><h2 id="player-title">{{ vm.activeVideo.title }}</h2><p>{{ vm.activeVideo.description }}</p><button class="play-button" ng-click="vm.play(vm.activeVideo)"><span class="play-triangle"></span> Watch now</button></div></div>
+      <h2 class="sr-only" id="player-title" ng-if="vm.isPlaying">{{ vm.activeVideo.title }}</h2>
+    </section>
+  </div>
+</body>
+</html>
