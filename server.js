@@ -5,7 +5,7 @@ const path = require('node:path')
 const root = __dirname
 const publicDir = path.join(root, 'public')
 
-// Intentional demo defect: the port is captured before the local env file is read.
+
 const PORT = Number(process.env.PORT || 3000)
 const appConfig = {
   title: process.env.STREAM_TITLE || 'FRAME',
@@ -25,24 +25,66 @@ function loadLocalEnvironment() {
 
 loadLocalEnvironment()
 
+
 const seedTitles = [
-  { id: 'blue-hour', title: 'After the Blue Hour', category: 'Documentary', year: 2025, duration: '48 min', description: 'A quiet journey to the edge of the day, where the last light changes everything.', image: '/stream-catalog.png', tone: 'blue', featured: true },
-  { id: 'wild-lines', title: 'Wild Lines', category: 'Nature', year: 2024, duration: '52 min', description: 'Following the hidden paths that connect the world’s wild places.', image: '', tone: 'green' },
-  { id: 'city-of-glass', title: 'City of Glass', category: 'Culture', year: 2025, duration: '39 min', description: 'An intimate portrait of a city built from many different stories.', image: '', tone: 'rose' },
-  { id: 'the-long-way', title: 'The Long Way', category: 'Adventure', year: 2023, duration: '1 hr 12 min', description: 'Two friends take the unmarked road across a changing landscape.', image: '', tone: 'amber' },
-  { id: 'quiet-machines', title: 'Quiet Machines', category: 'Technology', year: 2024, duration: '44 min', description: 'The makers rethinking our relationship with the things we use.', image: '', tone: 'violet' },
+  { id: 'blue-hour', 
+    title: 'After the Blue Hour', 
+    category: 'Documentary', 
+    year: 2025, 
+    duration: '48 min', 
+    description: `A quiet journey to the edge of the day, 
+                  where the last light changes everything.`, 
+    image: '/stream-catalog.png', 
+    tone: 'blue', 
+    featured: true 
+  },
+  { id: 'wild-lines', 
+    title: 'Wild Lines', 
+    category: 'Nature', 
+    year: 2024, 
+    duration: '52 min', 
+    description: 'Following the hidden paths that connect the world’s wild places.', 
+    image: '', 
+    tone: 'green' 
+  },
+  { id: 'city-of-glass', 
+    title: 'City of Glass', 
+    category: 'Culture', 
+    year: 2025, 
+    duration: '39 min', 
+    description: 'An intimate portrait of a city built from many different stories.', 
+    image: '', 
+    tone: 'rose' 
+  },
+  { id: 'the-long-way', 
+    title: 'The Long Way', 
+    category: 'Adventure', 
+    year: 2023, 
+    duration: '1 hr 12 min', 
+    description: 'Two friends take the unmarked road across a changing landscape.', 
+    image: '', 
+    tone: 'amber' 
+  },
+  { id: 'quiet-machines', 
+    title: 'Quiet Machines', 
+    category: 'Technology', 
+    year: 2024, 
+    duration: '44 min', 
+    description: 'The makers rethinking our relationship with the things we use.', 
+    image: '', 
+    tone: 'violet' 
+  },
 ]
 
 let catalog = []
 let catalogReady = false
 
 async function initializeCatalog() {
-  await new Promise((resolve) => setTimeout(resolve, 1400))
+  await new Promise((resolve) => setTimeout(resolve, 5400))
   catalog = seedTitles
   catalogReady = true
 }
 
-// Intentional demo defect: the async initializer is started but never awaited.
 initializeCatalog()
 
 function sendJson(response, status, value) {
@@ -83,7 +125,8 @@ function serveStatic(request, response, pathname) {
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`)
   if (request.method === 'GET' && url.pathname === '/api/health') {
-    return sendJson(response, 200, { ok: true, service: 'frame-stream', catalogReady, defects: ['config-load-order', 'unawaited-catalog-init'] })
+    return sendJson(response, 200, { ok: true, service: 'frame-stream', catalogReady, 
+      defects: ['config-load-order', 'unawaited-catalog-init'] })
   }
   if (request.method === 'GET' && url.pathname === '/api/config') {
     return sendJson(response, 200, { title: appConfig.title, quality: appConfig.quality })
@@ -108,5 +151,5 @@ const server = http.createServer((request, response) => {
 })
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`FRAME monolith listening on http://localhost:${PORT}`)
+  console.log(`FRAME listening on http://localhost:${PORT}`)
 })
