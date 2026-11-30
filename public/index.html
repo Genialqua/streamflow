@@ -4,19 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10110f">
-  <meta name="description" content="FRAME — stories for the in-between moments.">
-  <title>FRAME — Stories for the in-between</title>
+  <meta name="description" content="FRAME Studio — cinematic video streaming with a background processing workflow for transcoding, compression, adaptive streaming, and thumbnails.">
+  <title>FRAME Studio — Video processing and streaming</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body ng-controller="CatalogController as vm">
   <header class="topbar">
     <a class="wordmark" href="#home" aria-label="FRAME home"><span class="mark">F</span><span>{{ vm.config.title || 'FRAME' }}</span></a>
-    <nav class="main-nav" aria-label="Main navigation"><a class="active" href="#home">Discover</a><a href="#collection">Series</a><a href="#collection">Films</a></nav>
+    <nav class="main-nav" aria-label="Main navigation"><a class="active" href="#home">Discover</a><a href="#collection">Films</a><a href="#studio">Studio</a></nav>
     <div class="top-actions"><button class="search-button" ng-click="vm.focusSearch()" aria-label="Search titles"><span class="search-icon"></span><span>Search</span><kbd>/</kbd></button><button class="avatar" aria-label="Your profile">A</button></div>
   </header>
   <main id="home">
@@ -32,6 +33,46 @@
       </div>
       <div class="hero-index"><span>01</span><span class="index-line"></span><span>05</span></div>
       <div class="hero-caption">A FRAME ORIGINAL <span>—</span> AVAILABLE NOW</div>
+    </section>
+    <section class="studio-section" id="studio" aria-labelledby="studio-title">
+      <div class="studio-heading">
+        <div><p class="section-kicker">FRAME STUDIO <span class="studio-kicker-dot"></span> MEDIA WORKFLOW</p><h2 id="studio-title">Prepare a film for every screen.</h2><p>Upload a source once. FRAME handles compression, encoding, thumbnails, and adaptive streaming in the background.</p></div>
+        <span class="studio-runtime"><span class="status-dot ready"></span> WORKER READY</span>
+      </div>
+      <div class="studio-access" ng-if="vm.accessLocked">
+        <div class="studio-access-copy"><p class="section-kicker">PRIVATE WORKSPACE</p><h3>Unlock FRAME Studio.</h3><p ng-if="!vm.accessConfigured">Set <code>VIDEO_STUDIO_ACCESS_KEY</code> to a random value of 32+ characters in the project&apos;s Vars before enabling production processing.</p><p ng-if="vm.accessConfigured">Your session is protected by an eight-hour HttpOnly cookie.</p></div>
+        <form class="studio-access-form" ng-if="vm.accessConfigured" ng-submit="vm.unlockStudio()"><label for="studio-access-key">Studio access key</label><div><input id="studio-access-key" type="password" autocomplete="current-password" ng-model="vm.accessKey" required><button type="submit" ng-disabled="vm.unlocking">{{ vm.unlocking ? 'Checking…' : 'Unlock studio' }}</button></div></form>
+        <p class="studio-error" role="alert" ng-if="vm.accessError">{{ vm.accessError }}</p>
+      </div>
+      <form class="studio-form" ng-if="!vm.accessLocked" ng-submit="vm.submitUpload()">
+        <label class="studio-dropzone" for="video-upload-input" ng-class="{'has-file': vm.selectedFile}">
+          <input class="studio-file-input" id="video-upload-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,video/mpeg,video/ogg,video/3gpp" aria-describedby="upload-help">
+          <span class="upload-symbol" aria-hidden="true">↑</span>
+          <span class="upload-main">{{ vm.selectedFile ? vm.selectedFile.name : 'Choose a video to process' }}</span>
+          <span class="upload-help" id="upload-help">MP4, MOV, WebM, MKV · up to 250 MB</span>
+        </label>
+        <div class="studio-options">
+          <label><span>Output format</span><select ng-model="vm.selectedFormat"><option value="mp4">MP4 · H.264</option><option value="webm">WebM · VP9</option><option value="hls">Adaptive HLS</option></select></label>
+          <label><span>Encoding profile</span><select ng-model="vm.selectedProfile"><option value="compact">Compact · 480p</option><option value="balanced">Balanced · 720p</option><option value="quality">High quality · 1080p</option></select></label>
+          <button class="studio-submit" type="submit" ng-disabled="!vm.selectedFile || vm.uploading"><span ng-if="!vm.uploading">Add to queue <span aria-hidden="true">↗</span></span><span ng-if="vm.uploading">Uploading source…</span></button>
+        </div>
+        <p class="studio-error" role="alert" ng-if="vm.uploadError">{{ vm.uploadError }}</p>
+        <p class="studio-note">Jobs persist in Neon. Source and outputs are stored as private Blob assets.</p>
+      </form>
+      <div class="jobs-header" ng-if="!vm.accessLocked"><div><p class="section-kicker">PROCESSING QUEUE</p><h3>Recent jobs</h3></div><span class="title-count" ng-if="!vm.jobsLoading">{{ vm.jobs.length }} jobs</span></div>
+      <div class="jobs-loading" ng-if="!vm.accessLocked && vm.jobsLoading"><span class="spinner"></span><span>Connecting to the processing queue…</span></div>
+      <div class="jobs-empty" ng-if="!vm.accessLocked && !vm.jobsLoading && !vm.jobsError && vm.jobs.length === 0"><span class="empty-mark" aria-hidden="true">↗</span><div><strong>Your processing queue is clear.</strong><p>Choose a source video above to create your first background job.</p></div></div>
+      <p class="studio-error" role="alert" ng-if="!vm.accessLocked && vm.jobsError">{{ vm.jobsError }}</p>
+      <div class="job-list" ng-if="!vm.accessLocked && !vm.jobsLoading && vm.jobs.length">
+        <article class="job-card" ng-repeat="job in vm.jobs track by job.id">
+          <div class="job-thumb"><img ng-if="vm.thumbnailFor(job)" ng-src="{{ vm.thumbnailFor(job) }}" alt="Thumbnail extracted from {{ job.originalFilename }}"><span ng-if="!vm.thumbnailFor(job)" class="job-thumb-empty"><span class="play-triangle"></span></span></div>
+          <div class="job-info"><div class="job-title-row"><div><h4>{{ job.originalFilename }}</h4><p>{{ vm.formatLabel(job.settings.format) }} <span>·</span> {{ vm.profileLabel(job.settings.profile) }} <span ng-if="job.sourceMetadata.durationSeconds">· {{ vm.formatDuration(job.sourceMetadata.durationSeconds) }}</span></p></div><span class="job-status" ng-class="'status-' + job.status"><span class="status-dot" ng-class="{'ready': job.status === 'completed', 'warning': job.status === 'failed' || job.status === 'queued' || job.status === 'processing'}"></span>{{ job.status }}</span></div>
+            <div class="job-progress" ng-if="job.status === 'queued' || job.status === 'processing'"><div class="progress-track" role="progressbar" aria-label="Video processing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.progress }}"><span ng-style="{width: job.progress + '%'}"></span></div><span>{{ job.progress }}%</span></div>
+            <p class="job-error" ng-if="job.error">{{ job.error }}</p>
+            <div class="job-outputs" ng-if="job.status === 'completed'"><span class="output-ready"><span class="status-dot ready"></span>Ready</span><span class="output-size" ng-if="vm.outputSize(job)">{{ vm.formatBytes(vm.outputSize(job)) }} output</span><span class="output-size" ng-if="vm.sizeDelta(job)">{{ vm.sizeDelta(job) }} vs source</span><a ng-repeat="asset in job.outputAssets track by asset.filename" ng-if="asset.filename !== 'thumbnail.jpg' && !asset.filename.endsWith('.ts') && !asset.filename.endsWith('.m3u8')" ng-href="{{ asset.url }}" ng-click="asset.contentType.startsWith('video/') && vm.playProcessed(job, asset); $event.preventDefault()" href="#" class="output-link">Preview {{ asset.filename }}</a><a ng-repeat="asset in job.outputAssets track by asset.filename" ng-if="asset.filename !== 'thumbnail.jpg' && !asset.filename.endsWith('.ts') && !asset.filename.endsWith('.m3u8')" ng-href="{{ asset.url }}" download="{{ asset.filename }}" class="output-link">Download {{ asset.filename }}</a><a ng-repeat="asset in job.outputAssets track by asset.filename" ng-if="asset.filename === 'master.m3u8'" ng-href="{{ asset.url }}" ng-click="vm.playProcessed(job, asset); $event.preventDefault()" href="#" class="output-link">Play adaptive stream</a></div>
+          </div>
+        </article>
+      </div>
     </section>
     <section class="catalog-section" id="collection">
       <div class="section-heading"><div><p class="section-kicker">THE FRAME COLLECTION</p><h2>Stories worth staying in for.</h2></div><span class="title-count" ng-if="!vm.loading">{{ vm.videos.length }} titles</span></div>
